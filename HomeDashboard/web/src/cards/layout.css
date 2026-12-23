@@ -1,0 +1,343 @@
+.train {
+  padding: 27px 32px 10px;
+  background-image: linear-gradient(90deg, #d9eee6 24%, transparent 71%), url(/lake.svg);
+}
+.kicker {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #075e53;
+  gap: 9px;
+}
+.train .kicker,
+.train h2,
+.train .line,
+.train .trip,
+.train .next {
+  max-width: 62%;
+}
+.train h2,
+.weather h2 {
+  font-size: clamp(34px, 3.8vw, 52px);
+  margin: 14px 0;
+  letter-spacing: -0.055em;
+}
+.train .line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 750;
+  font-size: 18px;
+}
+.line b {
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: #1a6580;
+  color: white;
+  font-size: 15px;
+}
+.trip {
+  font-size: 17px;
+  margin-top: 12px;
+}
+.meta {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 9px 0 15px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.meta svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.meta svg + svg {
+  margin-left: 7px;
+}
+.next {
+  font-size: 14px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.weather {
+  background: #fff1d8;
+  border-color: #f4e3bf;
+  padding: 27px 26px 10px;
+}
+.weather .kicker {
+  color: #865120;
+}
+.weather > .row .sky {
+  width: 82px;
+  height: 74px;
+}
+.weather .unknown {
+  font-size: 23px;
+}
+.weather strong {
+  font-size: 18px;
+}
+.weather .meta {
+  margin: 12px 0;
+  font-size: 15px;
+}
+.weather .meta svg {
+  margin-left: 7px;
+}
+.weather small,
+.weather a,
+.weather button {
+  color: #725024;
+}
+.weather button {
+  margin: 12px 0 0;
+}
+.weather a {
+  float: right;
+  margin-top: 12px;
+}
+.train a,
+.weather a {
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  font-size: 13px;
+  text-align: center;
+}
+.strip div {
+  display: grid;
+  padding: 6px;
+  background: #ffffff6b;
+  border-radius: 12px;
+}
+.strip .best {
+  background: white;
+  outline: 1px solid var(--teal);
+}
+.tv .train {
+  grid-column: span 1;
+  background: var(--paper);
+}
+.tv .weather {
+  background: var(--paper);
+}
+.tv .weather :is(a, small),
+.tv .kicker,
+.tv .train a {
+  color: var(--teal);
+}
+.tv .train :is(h2, .line, .trip, .next) {
+  max-width: 100%;
+}
+.tv .train h2,
+.tv .weather h2 {
+  font-size: 3.3vw;
+  margin: 2vh 0;
+}
+.tv :is(.train, .weather) :is(.kicker, .trip, .line, .meta, .next, strong, small, b) {
+  font-size: 1.55vw;
+}
+.tv .weather a,
+.tv .train a {
+  font-size: 1.1vw;
+  float: none;
+}
+.tv .grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 1020px) and (min-width: 760px) {
+  .grid > .shopping.featured {
+    grid-column: span 2;
+  }
+  .grid > .hero {
+    grid-column: span 1;
+    background-size:
+      100% 100%,
+      auto 50%;
+    padding: 20px 20px 135px;
+  }
+  .grid .train :is(.kicker, h2, .line, .trip, .next) {
+    max-width: 100%;
+  }
+}
+@media (max-width: 759px) {
+  .grid > .shopping.featured {
+    background:
+      linear-gradient(180deg, #d9eee6 calc(100% - 138px), transparent calc(100% - 45px)),
+      url(/lake.svg) right bottom / 100% auto no-repeat,
+      #d9eee6;
+    padding-bottom: 132px;
+  }
+  .grid > .train {
+    padding: 18px 18px 65px;
+    background-size:
+      100% 100%,
+      auto 51%;
+    background-image: linear-gradient(90deg, #d9eee6 20%, transparent 85%), url(/lake.svg);
+  }
+  .train :is(.kicker, h2, .line, .trip, .next) {
+    max-width: 100%;
+  }
+  .train h2 {
+    font-size: 38px;
+    margin: 10px 0;
+  }
+  .train .meta {
+    margin-bottom: 8px;
+  }
+  .train .next {
+    font-size: 13px;
+  }
+  .train a {
+    min-height: 48px;
+  }
+  .wrap > label.inline {
+    flex-basis: auto;
+  }
+}
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  flex: auto;
+}
+.inline input {
+  width: 21px;
+  accent-color: var(--teal);
+}
+.compact {
+  gap: 0;
+}
+.compact button[aria-pressed='true'] {
+  background: var(--mint);
+}
+.compact button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.health article {
+  padding: 10px 0;
+}
+.health article + article {
+  border-top: 1px solid var(--line);
+}
+.health .wrap {
+  margin: 0;
+  align-items: center;
+}
+.trend {
+  width: 100%;
+  height: 28px;
+}
+.dot {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 50%;
+  background: #a2ada7;
+  margin-right: 7px;
+}
+.online .dot {
+  background: #1b9768;
+}
+.degraded .dot {
+  background: #e29931;
+}
+.unavailable {
+  color: #ae3a30;
+}
+.unavailable .dot {
+  background: currentColor;
+}
+summary {
+  cursor: pointer;
+  line-height: 48px;
+  color: var(--teal);
+  font-weight: 700;
+}
+.tv {
+  background: var(--bg);
+  color: var(--ink);
+  height: 100dvh;
+  padding: 5vh 5vw;
+  font-size: 2vw;
+  overflow: hidden;
+}
+.tv.dim {
+  --bg: #0e2324;
+  --ink: #def3ee;
+  --paper: #1c3536;
+  --line: #344646;
+  --muted: #bad2ca;
+  --teal: #82ded0;
+}
+.tv h1 {
+  background: url(/lake.svg) right bottom / auto 100% no-repeat;
+  border-radius: 1vw;
+}
+.tv.dim h1 {
+  background: none;
+}
+.tv:not(.dim) .card.train {
+  background: #d9eee6;
+}
+.tv:not(.dim) .card.weather {
+  background: #fff1d8;
+}
+.tv .brand,
+.tv h2 {
+  font-size: 2.1vw;
+}
+.tv .brand img {
+  width: 3.5vw;
+}
+.tv h1 {
+  font-size: 14vw;
+}
+.tv .grid {
+  margin-top: 5vh;
+}
+.tv .card {
+  padding: 2vw;
+  height: 48vh;
+}
+.tv .health .row {
+  margin-bottom: 1vh;
+}
+.tv .row > svg {
+  width: 2vw;
+  height: 2vw;
+}
+.tv .health article {
+  font-size: 1.55vw;
+}
+@media (min-width: 760px) {
+  .grid > .shopping {
+    grid-column: span 2;
+  }
+  .grid > .shopping.featured {
+    background:
+      linear-gradient(90deg, #d9eee6 42%, transparent 84%),
+      url(/lake.svg) right bottom / auto 100% no-repeat,
+      #d9eee6;
+    border-color: #cfe4dc;
+    min-height: 320px;
+  }
+  .grid > .shopping.featured > * {
+    width: min(480px, 65%);
+  }
+  .local > .shopping:first-child {
+    grid-column: 1/-1;
+  }
+  .hero + .shopping {
+    grid-column: span 1;
+  }
+}
