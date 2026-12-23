@@ -16,6 +16,10 @@ export const migrations = [
     createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL);
 `,
   healthMigration,
+  `UPDATE settings SET sources = json_set(sources, '$.commute',
+    json_array(json_set(json_extract(sources,'$.commute'), '$.id','original',
+      '$.mode','ANY', '$.allDay',json('false')))), revision=revision+1
+    WHERE json_type(sources, '$.commute')='object';`,
 ]
 export function openStore(dir) {
   const folder = join(dir, 'backups')

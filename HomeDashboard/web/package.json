@@ -2,11 +2,11 @@
   "name": "home-dashboard-web",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "journey": "node tests/journey.mjs"
+    "journey": "node tests/journey.mjs && node tests/multi.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.5",

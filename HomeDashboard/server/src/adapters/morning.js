@@ -1,5 +1,5 @@
 import { request } from './http.js'
-import { normalizeDepartures, normalizeWeather } from '../../../shared/morning.js'
+import { stationDepartures, normalizeWeather } from '../../../shared/morning.js'
 const sl = 'https://transport.integration.sl.se/v1/sites'
 export function morning(get = request) {
   return {
@@ -10,10 +10,9 @@ export function morning(get = request) {
         .filter((s) => Number.isSafeInteger(s?.id) && typeof s.name === 'string')
         .map((s) => ({ id: s.id, name: s.name.slice(0, 100) }))
     },
-    async commute(s, signal) {
-      return normalizeDepartures(
-        await get(sl + '/' + s.site + '/departures', { signal, max: 1500000, timeout: 8000 }),
-        s,
+    async commute(site, signal) {
+      return stationDepartures(
+        await get(sl + '/' + site + '/departures', { signal, max: 1500000, timeout: 8000 }),
       )
     },
     async weather(s, signal) {

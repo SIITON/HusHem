@@ -98,8 +98,8 @@ test('coalesced sites, forecasts and departures across owner and TV, active wind
   clock += minute
   const [owner, tv] = await read()
   assert.equal(counts.commute, 2)
-  assert.equal(departure(owner.data.commute, clock).expired, true)
-  assert.equal(tv.data.commute.label, undefined)
+  assert.equal(departure(owner.data.commute.routes[0], clock).expired, true)
+  assert.equal(tv.data.commute.routes[0].label, undefined)
   assert.equal(counts.weather, 1)
   clock += 3 * hour
   await read()

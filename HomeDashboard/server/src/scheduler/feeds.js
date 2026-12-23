@@ -1,24 +1,24 @@
 import { chessAdapter } from '../adapters/chess.js'
 import { morning } from '../adapters/morning.js'
 import { minute } from '../../../shared/health.js'
-import { windowOpen } from '../../../shared/morning.js'
+import { filterRoute, windowOpen } from '../../../shared/morning.js'
 
 export function feeds(store, options, enqueue, now, env) {
   const providers = morning(options.get)
   providers.chess = chessAdapter(env, options.get)
   const intervals = { chess: 5 * minute, sites: 30 * minute, weather: 30 * minute, commute: minute }
   const memory = new Map()
-  function start(id, config) {
+  function start(id, config, cacheId = id) {
     const key = JSON.stringify(config)
-    const previous = memory.get(id)
+    const previous = memory.get(cacheId)
     if (previous?.key === key && previous.next > now()) return
     if (previous?.limitedUntil > now()) return
-    return enqueue(id, async (signal) => {
+    return enqueue(cacheId, async (signal) => {
       const state = previous?.key === key ? previous : { key, failures: 0 }
       state.lastAttemptAt = now()
       state.status = 'loading'
       state.next = now() + intervals[id]
-      memory.set(id, state)
+      memory.set(cacheId, state)
       try {
         const data = await providers[id](config, signal)
         if (signal.aborted) return
@@ -40,37 +40,77 @@ export function feeds(store, options, enqueue, now, env) {
       }
     })
   }
+  function routeFeeds(trips, tv, visible) {
+    const time = now()
+    const configured = new Set(trips.map((s) => 'commute:' + s.site))
+    for (const [key, state] of memory) {
+      if (key.startsWith('commute:') && !configured.has(key) && state.next <= time) memory.delete(key)
+    }
+    const routes = []
+    for (const s of trips) {
+      if ((tv && !s.tv) || !windowOpen(s, time)) continue
+      const key = 'commute:' + s.site
+      if (visible.includes('commute')) start('commute', s.site, key)
+      const state = memory.get(key)
+      // No raw station data leaves the server. Failure and expiry are independent per station.
+      const options =
+        state?.data &&
+        filterRoute(state.data, s)
+          .filter((d) => d.leave >= time && d.at > time)
+          .slice(0, 3)
+      if (tv) {
+        routes.push({
+          asOf: state?.asOf,
+          status: state?.status || 'loading',
+          data: options?.map(({ at, leave, line, mode, timetable, delay, direction }) => ({
+            at,
+            leave,
+            line,
+            mode,
+            timetable,
+            delay,
+            direction,
+          })),
+        })
+      } else {
+        const { id, label, line, direction, mode, walk, buffer } = s
+        routes.push({
+          id,
+          label,
+          line,
+          direction,
+          mode,
+          walk,
+          buffer,
+          data: options,
+          asOf: state?.asOf,
+          status: state?.status || 'loading',
+          next: state?.next,
+          lastAttemptAt: state?.lastAttemptAt,
+          lastSuccessAt: state?.lastSuccessAt,
+        })
+      }
+    }
+    if (routes.length) return { routes }
+  }
   function read(tv, visible) {
     const { sources } = store.settings()
     const result = {}
-    for (const id of ['commute', 'weather']) {
-      const config = sources[id]
-      if (!config?.enabled || (tv && !config.tv) || (id === 'commute' && !windowOpen(config, now())))
-        continue
-      if (visible.includes(id)) start(id, config)
-      const state = memory.get(id)
-      if (!state || state.key !== JSON.stringify(config)) {
-        result[id] = { status: 'loading' }
-        continue
+    if (sources.commute) {
+      const commute = routeFeeds(sources.commute, tv, visible)
+      if (commute) result.commute = commute
+    }
+    const config = sources.weather
+    if (config?.enabled && (!tv || config.tv)) {
+      if (visible.includes('weather')) start('weather', config)
+      const state = memory.get('weather')
+      if (!state || state.key !== JSON.stringify(config)) result.weather = { status: 'loading' }
+      else {
+        const { data, asOf, status, next, lastAttemptAt, lastSuccessAt } = state
+        result.weather = tv
+          ? { asOf, data: data?.filter((d) => Math.abs(now() - d.at) < 8 * 60 * minute) }
+          : { data, asOf, status, next, lastAttemptAt, lastSuccessAt }
       }
-      const { data, asOf, status, next, lastAttemptAt, lastSuccessAt } = state
-      if (!tv) result[id] = { data, asOf, status, next, lastAttemptAt, lastSuccessAt }
-      else if (id === 'commute') {
-        result[id] = {
-          asOf,
-          line: config.line,
-          data: data
-            ?.filter((d) => d.leave >= now())
-            .slice(0, 3)
-            .map(({ at, leave, timetable, delay, direction }) => ({
-              at,
-              leave,
-              timetable,
-              delay,
-              direction,
-            })),
-        }
-      } else result[id] = { asOf, data: data?.filter((d) => Math.abs(now() - d.at) < 8 * 60 * minute) }
     }
     if (!tv && providers.chess && sources.chess?.enabled) {
       if (visible.includes('summary')) start('chess', sources.chess)

@@ -15,6 +15,7 @@ export function windowOpen(s, now) {
   const local = stamp.format(now)
   const hhmm = local.slice(11, 16)
   const day = new Date(local.slice(0, 10) + 'T12:00Z').getUTCDay()
+  if (s.allDay) return s.days.includes(day)
   const night = s.start > s.end
   const weekday = night && hhmm < s.end ? (day + 6) % 7 : day
   return (
@@ -65,15 +66,17 @@ function unusable(d) {
     typeof d === 'string' ? d : [d?.consequence, d?.message].join(' '),
   )
 }
-export function normalizeDepartures(raw, s) {
+// Normalize the station once. Line, direction and walking time belong to each saved trip.
+export function stationDepartures(raw) {
   if (!Array.isArray(raw?.departures)) throw Error('departures')
   const results = []
   for (const d of raw.departures) {
-    if (
-      lower(d?.line?.designation) !== lower(s.line) ||
-      ![d.direction, d.direction_code, d.destination].some((v) => lower(v) === lower(s.direction))
-    )
-      continue
+    const line = String(d?.line?.designation ?? '')
+      .trim()
+      .slice(0, 12)
+    if (!line) continue
+    const transport = String(d.line.transport_mode ?? '').toUpperCase()
+    const mode = transport === 'FERRY' ? 'SHIP' : transport
     const deviations = [...warnings(raw.stop_deviations), ...warnings(d.deviations)]
     if (
       !allowed.has(d.state) ||
@@ -92,22 +95,55 @@ export function normalizeDepartures(raw, s) {
       .find((m) => typeof m === 'string')
     results.push({
       at,
-      leave: at - (s.walk + s.buffer) * minute,
+      line,
+      mode,
+      platform: String(d.stop_point?.designation ?? '')
+        .trim()
+        .slice(0, 16),
+      code: String(d.direction_code ?? ''),
+      destination: String(d.destination ?? '').slice(0, 100),
       delay,
       timetable: expected === null,
-      direction: String(d.direction || d.destination || s.direction).slice(0, 64),
+      direction: String(d.direction || d.destination || '').slice(0, 100),
       note: message?.slice(0, 180),
     })
   }
   return results.sort((a, b) => a.at - b.at)
 }
+export function filterRoute(station, s) {
+  const line = lower(s.line),
+    direction = lower(s.direction)
+  const offset = (s.walk + s.buffer) * minute
+  return station
+    .filter(
+      (d) =>
+        (!s.mode || s.mode === 'ANY' || s.mode === d.mode) &&
+        (!line || lower(d.line) === line) &&
+        (!direction || [d.direction, d.code, d.destination].some((v) => lower(v) === direction)),
+    )
+    .map(({ code, destination, ...d }) => ({ ...d, leave: d.at - offset }))
+}
+export function normalizeDepartures(raw, s) {
+  return filterRoute(stationDepartures(raw), s)
+}
 export function departure(feed, now) {
-  if (!feed?.data || now - feed.asOf >= 120000) return { expired: true }
+  if (!feed?.data || !Number.isFinite(feed.asOf) || now - feed.asOf >= 120000) return { expired: true }
   const [first, ...rest] = feed.data.filter((d) => d.leave >= now && d.at > now)
   if (!first) return { empty: true }
   const minutes = Math.floor((first.leave - now) / minute)
   return { ...first, action: minutes ? 'Gå om ' + minutes + ' min' : 'Gå nu', next: rest.slice(0, 2) }
 }
+// Compare leave times across stops, since walking times may differ.
+export function compareTrips(routes, now) {
+  return routes
+    .map((route) => ({ route, trip: departure(route, now) }))
+    .sort(
+      (a, b) =>
+        (a.trip.leave ?? Infinity) - (b.trip.leave ?? Infinity) ||
+        (a.trip.at ?? Infinity) - (b.trip.at ?? Infinity),
+    )
+}
+
 const hour = 3600000
 export function normalizeWeather(raw) {
   const h = raw?.hourly

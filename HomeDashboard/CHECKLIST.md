@@ -46,9 +46,22 @@ Ten tests passed. Exact v1 fixture, invalid path/field/count/source/time, missin
 
 - [x] Executed the workflow's Bash smoke step against the local DSM tar in Docker Desktop. Both startup and restart passed, including root, write, SQLite file and persisted list checks. Repeated with a temporary curl wrapper returning exit 56 on the first health request after each start. Both retries succeeded. Actionlint passed. The hosted runner remains unverified.
 
+## 1.2.0 – multiple SL trips and shopping
+
+- [x] Windows Node 22.24.0 passed 17 tests. Two active stops produced two requests, including a shared bus and boat stop. Walking times, line and direction filters, SHIP/FERRY matching, TV permission, independent 429 backoff, paused and expired routes passed. The fixture at 07:31 sorted leave times as 07:34, 07:36 and 07:38.
+- [x] Verified the pre-v3 snapshot, preservation of links, coordinates and shopping data, version 1 JSON import and version 2 multi-trip export and restore. PowerShell API smoke checks passed on a new temporary directory.
+- [x] Production web build and both Chrome journeys passed, including copy to the same stop, another stop, switching, pause, edit, deletion, TV isolation, accessibility checks, repeat shopping, category grouping, check and undo. Visually inspected the bus, boat, desktop, TV and shopping captures.
+- [x] Tested the full 12-trip limit in Chrome. The first 1920 × 1080 check caught a 7 px TV overflow. Adjusted the spacing and verified the card fits in both light and dim mode. Tested expansion, collapse and hiding all trips, editing the boat without changing the bus, and rejection of the 13th trip.
+- [x] Linux Node 22 Alpine passed all 17 tests. Compose 1.28.5 configuration and actionlint passed. On isolated Docker volumes, a local build of 1.0.0 from 40a711c wrote a synthetic stop, link, coordinates and shopping item. The 1.2.0 build preserved these, accepted a second route and wrote new items. 1.0.0 refused schema v3 and successfully read and wrote the pre-v3 snapshot in a clean volume.
+
+- [x] Compose built the final revision and retained a write across down/up. The local `home-dashboard-image.tar` is 63,167,488 bytes, SHA256 `C9AB5BFD3D893F107E48FBF528903C4413F1817BA33A3D04B23A621D8307CF8B`. Loaded this file into an isolated Docker 20.10.3 daemon. Verified health, root, database presence, write and restart.
+- [x] Ran the GitHub workflow’s smoke block in Git Bash against the same tar on Docker Desktop. A local curl wrapper returned exit 56 on the first health request after both startup and restart. Both retries, the write and the persistence check passed. The hosted runner was not triggered.
+
 ## Local screenshots
 
 Synthetic PNGs are intentionally ignored by Git. Run the journey from the README to reproduce them.
+
+[SL settings](evidence/sl-settings.png) · [Compare on desktop](evidence/sl-desktop.png) · [Phone](evidence/sl-phone.png) · [Boat detail](evidence/sl-boat.png) · [Approved TV trips](evidence/sl-tv.png) · [12 trips in dim mode](evidence/sl-tv-dim.png) · [Shopping mode](evidence/shopping-mode.png)
 
 [First launch](evidence/welcome.png) · [Desktop 1440 × 1000](evidence/desktop.png) · [Phone 390 × 844](evidence/phone.png) · [TV 1920 × 1080](evidence/tv.png) · [History](evidence/history.png) · [Failed request](evidence/retry-390.png) · [Local-only phone](evidence/local-phone.png)
 
@@ -57,4 +70,5 @@ Synthetic PNGs are intentionally ignored by Git. Run the journey from the README
 - [ ] DS923+ port availability, DSM wizard import, bind permissions, auto-restart, DNS, clock, certificate and reverse proxy, real Hyper Backup recovery.
 - [ ] Actual iOS and Android keyboards, touch targets, safe areas, add-to-home-screen icons, app switching, scroll restoration and wake after sleep. Test a real screen reader. Check TV browser overscan, dim mode and remote control.
 - [ ] Verify reachable internal IPs and actual app deep links, including the Tärningskollen spectator route. Disconnect WAN while keeping Wi-Fi and LAN up. Validate SL site, direction, cancellations and timing and Open-Meteo data only after opting in. Verify a real read-only summary producer if installed.
+- [ ] Confirm real bus and boat site IDs, directions, platform labels and walking times against SL. Check active windows and TV choices after upgrade. Try the in-store checklist with two phones on the home network.
 - [ ] Future upgrade and rollback between two released versions and a hosted CI run by the owner.
