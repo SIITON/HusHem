@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+<defs>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#b1dcd5"/><stop offset="1" stop-color="#67b6b0"/></linearGradient>
+ <linearGradient id="hill" x2=".9" y2=".1"><stop stop-color="#a8d1b3"/><stop offset="1" stop-color="#438e77"/></linearGradient>
+ <g id="fir"><path d="M-1 0h3v-34h-3z"/><path d="M0-76l-10 34 5-2-9 20 7-2-10 17h34L7-26l7 2-9-20 5 2z"/></g>
+ <g id="wood"><use href="#fir" transform="translate(0) scale(.6)"/><use href="#fir" x="13"/><use href="#fir" transform="translate(32) scale(.8)"/><use href="#fir" transform="translate(45) scale(.45)"/></g>
+ <g id="house"><path d="M0 0v-31l20-19 20 19V0" fill="#ffefcb"/><path d="M40 0v-31h43V0" fill="#c85434"/><path d="M0-28l-4-4 24-23h45l22 24H39L20-48z" fill="#914237"/><path d="M15-20h10V0H15z" fill="#28514a"/><path d="M47-20h8v10h-8zm19 0h8v10h-8z" fill="#ffe4ab"/><path d="M54-48h7v-15h-7" fill="#974737"/></g>
+ <g id="car"><path d="M0 0v-34h95V0" fill="#fffbed"/><path d="M0-9h95v7H0zM0-29h95v14H0z" fill="#1e6680"/><path d="M6-27h28v10H6zm55 0h28v10H61z" fill="#153f52"/><path d="M39-31h17v29H39z" fill="#54a4be"/><path d="M47-31v29" stroke="#1b586e"/></g>
+</defs>
+<defs><linearGradient id="fade" x2="34%"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<mask id="f"><path d="M0 0h640v360H0z" fill="url(#fade)"/></mask></defs><g mask="url(#f)">
+<circle cx="455" cy="111" r="67" fill="#ffe9ad" opacity=".48"/><circle cx="455" cy="111" r="49" fill="#ffcc66"/>
+<path d="M240 114h161q-4-10-28-10-23-32-53-4-26-8-35 9zm213-24h154q-5-7-28-8-22-29-45-4-13-7-26 7z" fill="#fffdf3" opacity=".88"/>
+<path d="M301 66q8-2 14 6 2-9 12-10m15-14q7 0 10 5 2-8 9-9m-17 42q5-2 9 2 3-6 8-7" stroke="#416e69" stroke-linecap="round" stroke-width="2.4"/>
+<path d="M142 226Q308 154 364 164T519 135T640 89V274H142" fill="#a9d2c8"/>
+<path d="M82 258Q155 207 285 190T420 188Q550 136 640 150V272H82" fill="#81b8ab"/>
+<path d="M315 197l37-21 52 16 13-27 4 9 4-49 5 49 14 8 37 2 39-6 26-15 70 7v44H315" fill="#6ba399"/>
+<path d="M0 211H640V360H0" fill="url(#water)"/>
+<path d="M406 221h87m-120 12h74m-17 11h34m-88 38h74m-46 12h26" stroke="#ffedbf" stroke-linecap="round" stroke-width="4"/>
+<path d="M393 222Q476 210 558 177T640 171V226z" fill="#468c76"/>
+<use href="#wood" transform="translate(549 203) scale(.86)" fill="#347465"/>
+<use href="#house" transform="translate(503 213) scale(.7)"/>
+<use href="#house" transform="translate(466 216) scale(.46)"/>
+<path d="M105 279h535v11H105zm109 10h13v47h-13zm105 0h13v38h-13zm106 0h13v42h-13zm104 0h13v30h-13z" fill="#365d55"/>
+<path d="M127 291h479" stroke="#618578" stroke-width="3"/>
+<path d="M175 232h403m-225 46v-63m-7 11h47m108 52v-63m-7 11h47" stroke="#3a6962" stroke-width="2"/>
+<path d="M190 278v-35h340v35" fill="#153c45"/>
+<g transform="translate(241 275)"><use href="#car"/><use href="#car" x="98"/><use href="#car" x="196"/>
+<path d="M294 0v-34h35q15 0 31 25 4 9-11 9z" fill="#fffbed"/><path d="M294-29h48l13 14h-61zm0 20h66q3 7-14 7h-52z" fill="#226f8d"/><path d="M302-27h23v10h-23zm37-3h4l13 15h-8z" fill="#193e50"/></g>
+<path d="M0 270Q176 235 326 307T640 304V360H0" fill="url(#hill)"/>
+<use href="#wood" transform="translate(224 297) scale(.95)" fill="#377f6d"/>
+<path d="M0 316Q129 268 300 333T640 300V360H0" fill="#59987a"/>
+<path d="M225 360Q290 330 455 326T640 230V360" fill="#2c7360"/>
+<use href="#wood" transform="translate(560 316) scale(1.7)" fill="#205e52"/>
+<use href="#wood" transform="translate(480 341) scale(1.1)" fill="#165248"/>
+<path d="M318 360Q481 348 640 295V360" fill="#134d44"/>
+<path d="M41 359q116-36 247 1" fill="#347c66"/>
+</g>
+</svg>

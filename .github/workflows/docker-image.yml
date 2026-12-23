@@ -1,0 +1,86 @@
+name: HomeDashboard image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TAR_NAME: home-dashboard-image.tar
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Node 22 tests
+        run: |
+          docker run --rm -v "$PWD/HomeDashboard:/app" -w /app/server node:22-alpine sh -ec 'npm ci && npm test'
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./HomeDashboard
+          platforms: linux/amd64
+          tags: home-dashboard:latest
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          sbom: false
+          outputs: type=docker,dest=${{ runner.temp }}/${{ env.TAR_NAME }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Load and smoke-test the DSM tar
+        run: |
+          set -euo pipefail
+          docker load -i "$RUNNER_TEMP/$TAR_NAME"
+          dir=$(mktemp -d)
+          docker run -d --name hemma-test -p 127.0.0.1:8080:8080 -v "$dir:/data" home-dashboard:latest
+          trap 'docker rm -f hemma-test' EXIT
+          url=http://127.0.0.1:8080
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$url/api/health" | grep -F '{"ok":true}'
+          curl -fsS "$url/" | grep -F '<div id="app">'
+          curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"revision":0,"name":"Fixture"}' "$url/api/list/check"
+          test -s "$dir/home-dashboard.db"
+          docker restart hemma-test
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$url/api/list" | grep -F Fixture
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/${{ env.TAR_NAME }}
+          archive: false
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+          if-no-files-found: error
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        if: github.event_name != 'pull_request'
+        with:
+          context: ./HomeDashboard
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha
