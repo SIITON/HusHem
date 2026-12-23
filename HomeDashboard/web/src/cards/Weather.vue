@@ -43,14 +43,77 @@ const hour = (t) => clock(t).slice(0, 2)
     </template>
     <p v-if="f.stale">{{ overview.weather?.data ? 'Äldre prognos' : 'Vädret kunde inte uppdateras' }}</p>
     <small v-else>Lokalt beräknat · Nu {{ n(f.current) }} °C</small>
+    <div v-if="!tv && overview.commute?.routes.length > 1 && !expanded && !f.stale" class="rain-preview">
+      <small>Nederbördsrisk per timme</small>
+      <div class="risk-bars">
+        <div v-for="slot in f.slots" :key="slot.at" :class="{ bestHour: slot === best }">
+          <b>{{ n(slot.risk) }}{{ slot.risk === null ? '' : '%' }}</b>
+          <span class="meter"
+            ><i v-if="slot.risk != null" :style="{ height: slot.risk + '%' }"></i
+          ></span>
+          {{ hour(slot.at) }}–{{ hour(slot.end) }}
+        </div>
+      </div>
+    </div>
     <button v-if="!tv" :aria-expanded="expanded" @click="expanded = !expanded">
       Sex timmar <ChevronDown />
     </button>
     <div class="strip" v-if="expanded && !tv">
       <div v-for="slot in f.slots" :key="slot.at" :class="{ best: slot === best }">
-        {{ hour(slot.at) }}–{{ hour(slot.end) }}<b>{{ n(slot.risk) }} %</b>{{ n(slot.temp) }}°
+        {{ hour(slot.at) }}–{{ hour(slot.end) }}<b>{{ n(slot.risk) }} %</b>{{ n(slot.temp) }}°<span
+          >{{ n(slot.rain) }} mm</span
+        ><span>{{ n(slot.wind) }} m/s</span>
       </div>
     </div>
     <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
   </section>
 </template>
+<style scoped>
+.rain-preview {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #eddbb6;
+}
+.risk-bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.risk-bars b {
+  display: block;
+  font-size: 13px;
+}
+.meter {
+  display: flex;
+  align-items: end;
+  background: #f4e3bf;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 44px;
+  margin: 6px 1px;
+}
+.meter i {
+  background: #668f9c;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+}
+.bestHour {
+  color: var(--teal);
+  font-weight: 800;
+}
+.bestHour .meter {
+  outline: 2px solid #268072;
+  outline-offset: -1px;
+}
+.bestHour .meter i {
+  background: var(--teal);
+}
+@media (max-width: 759px) {
+  .rain-preview {
+    display: none;
+  }
+}
+</style>

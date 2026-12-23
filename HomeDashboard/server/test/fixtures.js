@@ -36,6 +36,48 @@ export const departures = {
     expected: '2026-09-16T07:' + m + ':00',
   })),
 }
+export const bus = {
+  ...commute,
+  id: 'bus',
+  mode: 'BUS',
+  allDay: false,
+  line: '53',
+  direction: 'Centrum',
+  label: 'Hamntorget',
+}
+export const boat = { ...bus, id: 'boat', mode: 'SHIP', line: '82', direction: 'Slussen', walk: 4 }
+export const other = {
+  ...bus,
+  id: 'other',
+  site: 1002,
+  line: '76',
+  direction: 'Östra',
+  label: 'Parkvägen',
+  tv: false,
+  walk: 10,
+}
+function service(route, minute, platform, mode = route.mode) {
+  const at = '2026-09-16T07:' + minute + ':00'
+  return {
+    state: 'EXPECTED',
+    journey: { state: 'INPROGRESS' },
+    line: { designation: route.line, transport_mode: mode },
+    direction: route.direction,
+    direction_code: 1,
+    stop_point: { designation: platform },
+    expected: at,
+    scheduled: at,
+  }
+}
+export const harbor = {
+  departures: [
+    service(bus, 42, 'B'),
+    service(boat, 44, '3', 'FERRY'),
+    service(bus, 52, 'B'),
+    service(boat, 59, '3'),
+  ],
+}
+export const park = { departures: [service(other, 48, 'A'), service(other, 58, 'A')] }
 export function hourly(t = now) {
   const time = Array.from({ length: 10 }, (_, i) => Math.floor(t / 3600000) * 3600 + i * 3600)
   return {
@@ -49,7 +91,11 @@ export function hourly(t = now) {
   }
 }
 export const fixture = async (url) => {
-  if (url.includes('sites?')) return [{ id: 1001, name: 'Solbacka' }]
+  if (url.includes('sites?'))
+    return [
+      { id: 1001, name: 'Solbacka' },
+      { id: 1002, name: 'Parkvägen' },
+    ]
   if (url.includes('departures')) return departures
   if (url.includes('forecast?')) return hourly()
   throw Error('unrecognized fixture')

@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+<style>
+ #bus, #boat {display:none}
+ #bus:target, #boat:target {display:inline}
+ #bus:target ~ #rail, #boat:target ~ #rail, #boat:target ~ #bridge {display:none}
+</style>
 <defs>
  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#b1dcd5"/><stop offset="1" stop-color="#67b6b0"/></linearGradient>
  <linearGradient id="hill" x2=".9" y2=".1"><stop stop-color="#a8d1b3"/><stop offset="1" stop-color="#438e77"/></linearGradient>
@@ -21,12 +26,44 @@
 <use href="#wood" transform="translate(549 203) scale(.86)" fill="#347465"/>
 <use href="#house" transform="translate(503 213) scale(.7)"/>
 <use href="#house" transform="translate(466 216) scale(.46)"/>
-<path d="M105 279h535v11H105zm109 10h13v47h-13zm105 0h13v38h-13zm106 0h13v42h-13zm104 0h13v30h-13z" fill="#365d55"/>
+<g id="boat">
+ <path d="M280 291h240m-184 8h124m-145 5h83m79-6h40" stroke="#e0f6ea" stroke-width="4" stroke-linecap="round"/>
+ <path d="M389 254v-21h21v21" fill="#c3533b"/>
+ <path d="M387 234h25" stroke="#243f52" stroke-width="5"/>
+ <path d="M455 245v-31m-8 9h16" stroke="#324d57" stroke-width="3"/>
+ <path d="M344 271v-20h76v-13h56l14 15h13v18" fill="#fffdf3"/>
+ <path d="M418 238h59" stroke="#245477" stroke-width="4"/>
+ <path d="M428 243h13v8h-13zm17 0h13v8h-13zm17 0h11l7 8h-18z" fill="#275274"/>
+ <path d="M338 254h170" stroke="#46829c" stroke-width="2"/>
+ <path d="M356 262h140" stroke="#325771" stroke-width="8" stroke-dasharray="11 5"/>
+ <path d="M324 267h141l65-5-17 19-17 8H341Z" fill="#fdf9e7"/>
+ <path d="M330 275h188l-12 10-10 4H341Z" fill="#235977"/>
+ <path d="M338 285h168l-10 5H341Z" fill="#c75639"/>
+ <circle cx="379" cy="266" r="6" fill="#fffdf3" stroke="#db6441" stroke-width="3"/>
+ <circle cx="474" cy="266" r="6" fill="#fffdf3" stroke="#db6441" stroke-width="3"/>
+</g>
+<g id="bus">
+ <path d="M289 275v-3m0-14h292m-292 9h292" stroke="#4d7567" stroke-width="2"/>
+ <path d="M314 256v23m36-23v23m36-23v23m36-23v23m36-23v23m36-23v23m36-23v23" stroke="#4d7567" stroke-width="3"/>
+ <rect x="365" y="235" width="147" height="38" rx="6" fill="#cb4f36"/>
+ <path d="M366 239q0-5 5-5h133l6 5" fill="#ffeace"/>
+ <path d="M366 242h145v16H366" fill="#224750"/>
+ <path d="M366 260h144" stroke="#fff4dd" stroke-width="3"/>
+ <path d="M385 242v16m19-16v16m18-16v16m39-16v16m19-16v16" stroke="#b5cec6" stroke-width="2"/>
+ <path d="M426 242h20v30h-20zm61 0h18v30h-18z" fill="#204051"/>
+ <path d="M436 242v30m60-30v30" stroke="#779eab" stroke-width="2"/>
+ <circle cx="387" cy="272" r="7" fill="#263e41"/><circle cx="473" cy="272" r="7" fill="#263e41"/>
+ <circle cx="387" cy="272" r="3" fill="#b5cec6"/><circle cx="473" cy="272" r="3" fill="#b5cec6"/>
+ <path d="M508 267h4" stroke="#fff4cb" stroke-width="4"/>
+</g>
+<g id="bridge"><path d="M105 279h535v11H105zm109 10h13v47h-13zm105 0h13v38h-13zm106 0h13v42h-13zm104 0h13v30h-13z" fill="#365d55"/>
 <path d="M127 291h479" stroke="#618578" stroke-width="3"/>
-<path d="M175 232h403m-225 46v-63m-7 11h47m108 52v-63m-7 11h47" stroke="#3a6962" stroke-width="2"/>
+</g>
+<g id="rail"><path d="M175 232h403m-225 46v-63m-7 11h47m108 52v-63m-7 11h47" stroke="#3a6962" stroke-width="2"/>
 <path d="M190 278v-35h340v35" fill="#153c45"/>
 <g transform="translate(241 275)"><use href="#car"/><use href="#car" x="98"/><use href="#car" x="196"/>
 <path d="M294 0v-34h35q15 0 31 25 4 9-11 9z" fill="#fffbed"/><path d="M294-29h48l13 14h-61zm0 20h66q3 7-14 7h-52z" fill="#226f8d"/><path d="M302-27h23v10h-23zm37-3h4l13 15h-8z" fill="#193e50"/></g>
+</g>
 <path d="M0 270Q176 235 326 307T640 304V360H0" fill="url(#hill)"/>
 <use href="#wood" transform="translate(224 297) scale(.95)" fill="#377f6d"/>
 <path d="M0 316Q129 268 300 333T640 300V360H0" fill="#59987a"/>

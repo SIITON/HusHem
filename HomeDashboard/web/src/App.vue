@@ -95,7 +95,9 @@ onMounted(() => {
     }
     if (settings.value.name) welcome.value = false
     route.value = readRoute()
-    window.scrollTo(0, 0)
+    if (location.hash === '#/installningar/resor')
+      nextTick(() => document.getElementById('resor')?.scrollIntoView())
+    else window.scrollTo(0, 0)
     load()
   })
   document.addEventListener('visibilitychange', () => (document.hidden ? flush() : load()))
@@ -105,6 +107,7 @@ onMounted(() => {
   })
   setInterval(updateClock, 1000)
   load().then(async () => {
+    if (location.hash === '#/installningar/resor') document.getElementById('resor')?.scrollIntoView()
     if (!history.state?.backY) return
     await nextTick()
     const { backY, ...state } = history.state

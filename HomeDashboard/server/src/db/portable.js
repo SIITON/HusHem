@@ -15,7 +15,7 @@ export function exportData(store) {
   )
   return {
     app: 'home-dashboard',
-    version: 1,
+    version: 2,
     exportedAt: Date.now(),
     settings,
     items: store.list(true).items,
@@ -24,7 +24,7 @@ export function exportData(store) {
 }
 export function validate(data) {
   fields(data, ['app', 'version', 'exportedAt', 'settings', 'items', 'records'])
-  check(data.app === 'home-dashboard' && data.version === 1 && instant(data.exportedAt))
+  check(data.app === 'home-dashboard' && [1, 2].includes(data.version) && instant(data.exportedAt))
   const settings = validateSettings(data.settings)
   check(Array.isArray(data.items))
   const ids = new Set()

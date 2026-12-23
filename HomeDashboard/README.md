@@ -22,15 +22,26 @@ Choose **Mall** to fill in the current host with HusKassan 8090, Tärningskollen
 
 Enter adds an item. Use sliders for quantity and category, then **Lista** to edit or archive. Other visible screens poll every five seconds. A failed operation stays on screen for retry, so resolve it before leaving. Run `npm run journey --prefix web` with Google Chrome installed for the synthetic two-browser check.
 
+In **Lista**, tap **Butiksläge** to group only the remaining items by category. Tap an item to check it off, then **Ångra** to undo. Tap **Butiksläge** again to return to editing. **Köp igen** suggests up to six recently checked or archived items that are missing from the list. Type part of a name to filter and tap to bring the item back with its quantity and category.
+
 ## Status and TV
 
 Set HUSKASSAN_INTERNAL_ORIGIN or HUSGYM_INTERNAL_ORIGIN to an exact reachable IP-based HTTP(S) origin. Enable **Kontrollera status** in settings and optionally **Visa på TV**. The server checks only /api/health for the exact JSON object {"ok":true}. A first failure is a warning, two are unavailable. History covers observed checks, with missing time shown separately. No probing is done for a shortcut alone. Use **Ordna kort** to reorder, hide, pin or reset per view. The TV link is `/#/tv`. Anyone with the shared password can switch to owner views. Use a trusted device only.
 
 ## Optional morning cards
 
-Under **Inställningar**, register and accept the [Trafiklab SL licence](https://www.trafiklab.se/api/other-apis/sl/licence/) before fetching sites. Search locally, select a stop and enter the exact line and direction (or direction code), walk, buffer and schedule. No API key. [SL Transport](https://www.trafiklab.se/api/other-apis/sl/transport/) receives the site ID. Visible active cards share a minute cache. At 120 s without an update the advice disappears. Offset-free repeated hours use the earlier instant. Confirm unusual journeys with SL.
+### Compare buses, boats and other SL departures
 
-For private non-commercial use only, enter two-decimal coordinates and choose **Aktivera väder**. They leave the LAN every 30 minutes under [Open-Meteo terms](https://open-meteo.com/en/terms). Hemma calculates the suggestion locally using [hourly forecasts](https://open-meteo.com/en/docs), marks old data after an hour and removes suggestions after two. Enable TV display for each source separately. No location tracking or provider data in backups.
+1. Open **Inställningar → Resor med SL → Lägg till resa**. Register and accept the [Trafiklab SL licence](https://www.trafiklab.se/api/other-apis/sl/licence/) before choosing **Hämta hållplatser**. Search locally by name or site ID and pick a result. No API key is required.
+2. Select **Buss** under **Färdsätt**. Leave line and direction blank to consider any bus or enter the exact line and a direction, destination or direction code. Set walking time, safety margin, weekdays and hours or **Hela dagen**. Select **Aktivera resa**.
+3. For a boat from that stop, choose **Samma hållplats → Färdsätt → Båt**. Check the walk to the jetty and save. This copies the stop, time window and walking allowance, clears filters and starts with TV off. If the jetty has a separate site ID, use **Lägg till resa** and choose that stop instead. You can save up to 12 trips, pause any of them and opt in to TV separately.
+4. Open **Idag** during an active window. The card leads with the earliest time to leave for a reachable departure, including the walk and margin. Tap an alternative to see details, **Visa nästa** to return to automatic selection, or **Resor** to edit. The TV displays only approved active trips and omits saved stop names. When there are more than two alternatives, the TV cycles through them every 12 seconds.
+
+[SL Transport](https://www.trafiklab.se/api/other-apis/sl/transport/) receives the site ID. Hemma uses the reported transport mode and platform when present, grouping SHIP and FERRY under **Båt** (see [SL transport modes](https://www.trafiklab.se/api/other-apis/sl/deviations/)). Visible active trips share one request per station per minute across screens. Failures back off independently. Advice expires after 120 seconds without an update. Offset-free repeated hours use the earlier instant. Confirm unusual journeys with SL.
+
+### Weather
+
+For private non-commercial use only, enter two-decimal coordinates and choose **Aktivera väder**. They leave the LAN every 30 minutes under [Open-Meteo terms](https://open-meteo.com/en/terms). Hemma calculates the suggestion locally using [hourly forecasts](https://open-meteo.com/en/docs), marks old data after an hour and removes suggestions after two. When comparing trips, the weather card also charts six hours of precipitation risk. Enable TV display for each source separately. No location tracking or provider data in backups.
 
 ## Private summary
 
@@ -43,7 +54,7 @@ Optional ChessAnalyzer v1 requires APP_PASSWORD plus all three CHESS_* settings.
 3. In **File Station** create `docker/home-dashboard/data` on volume 1. In **Docker → Image → Add → Add From File**, choose the tar. Select **home-dashboard:latest → Launch**.
 4. Choose **bridge** networking. In **General Settings** enter **home-dashboard**, check **Enable auto-restart**, leave privileged mode off. In **Advanced Settings → Environment** enter only the relevant values from the table. Empty optional values may be omitted.
 5. Under **Port Settings** set **Local Port 8094**, **Container Port 8080**, **TCP**. Under **Volume Settings → Add Folder** choose **docker/home-dashboard/data**, mount path **/data**, read/write. Keep the read-only box clear. Apply, review and start.
-6. Visit `http://<NAS-IP>:8094/api/health` and expect `{"ok":true}`. Open `http://<NAS-IP>:8094/#/idag`. If prompted, use any username and your shared password. Confirm **Inställningar** shows version 1.0.0. Enter a synthetic list item and check it. Under **Docker → Container**, stop and start **home-dashboard**. Refresh from two browsers and verify the check persists before entering personal data.
+6. Visit `http://<NAS-IP>:8094/api/health` and expect `{"ok":true}`. Open `http://<NAS-IP>:8094/#/idag`. If prompted, use any username and your shared password. Confirm **Inställningar** shows version 1.2.0. Enter a synthetic list item and check it. Under **Docker → Container**, stop and start **home-dashboard**. Refresh from two browsers and verify the check persists before entering personal data.
 7. Add **docker/home-dashboard/data** to **Hyper Backup** with a separate backup destination. Reserve the NAS address in DHCP. Stay on the LAN, with no router port forwarding. For sensitive use, enable a trusted certificate under **Control Panel → Security → Certificate**, then **Login Portal → Advanced → Reverse Proxy → Create**. Use an HTTPS source at your internal hostname on TCP 443 and an HTTP destination at localhost on TCP 8094. Set APP_ORIGIN to the exact HTTPS origin. Use that address in browsers. Basic authentication over plain HTTP does not encrypt credentials.
 8. To verify an enabled internal connection, use the running container's **Details → Terminal → Create** with `/bin/sh` and run `wget -qO- "$HUSKASSAN_INTERNAL_ORIGIN/api/health"` or `wget -qO- "$HUSGYM_INTERNAL_ORIGIN/api/health"`. Expect only `{"ok":true}`. Use a reachable NAS IP and mapped port, since localhost inside this container is Hemma itself. No dependency on sibling DNS names, Docker socket or other apps' files.
 
@@ -83,10 +94,12 @@ sudo docker-compose up -d --build
 
 ### Update, recovery and rollback
 
+**Upgrading to 1.2.0** uses the existing /data mount and environment. Export first, then close open tabs. On first startup, Hemma takes a `hemma-before-v3-*.db` snapshot before upgrading an existing schema v2 database. The old SL trip becomes the first saved trip with its filters, schedule and TV choice intact. Links, coordinates and shopping items stay in place. Reload every browser after the update. For rollback to 1.0.0 use that pre-v3 snapshot in a fresh folder as described in step 3. The older image rejects schema v3.
+
 1. Keep the previous image tar and verify a current SQLite snapshot in `/volume1/docker/home-dashboard/data/backups`. Preserve the mounted folder and settings. The server uses WAL at `/data/home-dashboard.db`, startup and 24-hour VACUUM INTO snapshots, and retains 30 rotating copies. Pre-migration and pre-restore files are separate. A failed safety copy aborts the operation.
 2. Import the new tar under the same tag. In **Docker → Container** stop **home-dashboard**, recheck the /data mapping, choose **Action → Reset** (called **Clear** on some versions) and start it. Verify health, version, existing list and links. Add a synthetic item and restart again.
 3. On failure stop the container and keep the failed folder intact. Reuse an upgraded copy with the previous image only if compatibility has been proven. Otherwise, copy the appropriate pre-upgrade snapshot to a **new empty folder** as `home-dashboard.db`. Do not copy stale -wal or -shm files. Import the previous tar, select the previous image and mount that fresh folder at /data. Check health, existing items and a new write. Changes after the snapshot will be absent. Reconcile them from the preserved state before resuming household use.
-4. For a portable restore, use **Inställningar → Säkerhetskopia → Hämta export**. Store the JSON securely. It includes links, list, configuration including coordinates, and allowed health history. It omits passwords, tokens and provider caches. Set the destination's environment first. Close other editors. Choose the file, select **Återställ från fil** and confirm replacement. The server validates version 1, pauses workers, takes a safety copy and replaces the state transactionally. Refresh all browsers. The JSON request limit is 16 MB. For larger transfers use a consistent SQLite snapshot.
+4. For a portable restore, use **Inställningar → Säkerhetskopia → Hämta export**. Store the JSON securely. It includes links, list, configuration including coordinates, and allowed health history. It omits passwords, tokens and provider caches. Set the destination's environment first. Close other editors. Choose the file, select **Återställ från fil** and confirm replacement. New exports use version 2. The server accepts versions 1 and 2, pauses workers, takes a safety copy and replaces the state transactionally. Refresh all browsers. The JSON request limit is 16 MB. For larger transfers use a consistent SQLite snapshot.
 
 ### Reproduce verification
 
@@ -118,5 +131,7 @@ Invoke-RestMethod http://127.0.0.1:8094/api/health
 # After testing, remove the disposable instance and its temporary state
 docker stop $id
 ```
+
+[Desktop](evidence/sl-desktop.png) · [Phone](evidence/sl-phone.png) · [Boat](evidence/sl-boat.png) · [Shopping](evidence/shopping-mode.png) · [TV](evidence/sl-tv.png)
 
 [Verification log, screenshots and real-device checklist](CHECKLIST.md)

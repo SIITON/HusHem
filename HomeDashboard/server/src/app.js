@@ -98,7 +98,7 @@ export function createApp(dir, env = {}, options = {}) {
       ...workers.external.read(false, visible(req)),
       privateReady: workers.external.privateReady,
       health: workers.health(),
-      version: '1.0.0',
+      version: '1.2.0',
       settings: store.settings(),
       listRevision: store.state().listRevision,
     }),

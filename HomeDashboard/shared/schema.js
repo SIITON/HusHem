@@ -76,6 +76,59 @@ export function ordered(layout, device) {
     .sort((a, b) => b.pinned - a.pinned)
     .map((c) => c.id)
 }
+export const modes = {
+  ANY: 'Alla färdsätt',
+  BUS: 'Buss',
+  SHIP: 'Båt',
+  TRAIN: 'Tåg',
+  METRO: 'Tunnelbana',
+  TRAM: 'Spårvagn',
+}
+export const maxRoutes = 12
+
+// v1 settings and exports contained just one route. Keep its exact schedule and TV choice.
+function validateRoutes(value) {
+  const legacy = !Array.isArray(value)
+  const routes = legacy ? [value] : value
+  check(routes.length > 0 && routes.length <= maxRoutes, 'Du kan spara upp till 12 resor.')
+  const ids = new Set()
+  return routes.map((route) => {
+    const keys = [
+      'enabled',
+      'tv',
+      'site',
+      'label',
+      'line',
+      'direction',
+      'walk',
+      'buffer',
+      'start',
+      'end',
+      'days',
+    ]
+    fields(route, legacy ? keys : [...keys, 'id', 'mode', 'allDay'])
+    const c = legacy ? { ...route, id: 'original', mode: 'ANY', allDay: false } : { ...route }
+    check(!ids.has(id(c.id)))
+    ids.add(c.id)
+    check(typeof c.mode === 'string' && Object.hasOwn(modes, c.mode))
+    check(typeof c.enabled === 'boolean' && typeof c.tv === 'boolean' && typeof c.allDay === 'boolean')
+    check(Number.isSafeInteger(c.site) && c.site > 0, 'Välj en hållplats.')
+    c.label = string(c.label, 60)
+    c.line = string(c.line, 12, legacy)
+    c.direction = string(c.direction, 60, legacy)
+    for (const v of [c.walk, c.buffer]) check(Number.isInteger(v) && v >= 0 && v <= 180)
+    for (const v of [c.start, c.end]) check(typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+    check(c.allDay || c.start !== c.end, 'Välj olika tider eller hela dagen.')
+    check(
+      Array.isArray(c.days) &&
+        c.days.length > 0 &&
+        c.days.length <= 7 &&
+        c.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+      'Välj minst en veckodag.',
+    )
+    return c
+  })
+}
 export const initial = () => ({ name: '', shortcuts: [], layouts: {}, sources: {} })
 export function validateSettings(value) {
   fields(value, ['name', 'shortcuts', 'layouts', 'sources'])
@@ -90,50 +143,21 @@ export function validateSettings(value) {
     fields(sources.chess, ['enabled'])
     check(typeof sources.chess.enabled === 'boolean')
   }
-  for (const key of ['commute', 'weather'])
-    if (key in sources) {
-      const c = sources[key]
-      check(typeof c?.enabled === 'boolean' && typeof c.tv === 'boolean')
-      if (key === 'weather') {
-        fields(c, ['enabled', 'tv', 'lat', 'lon'])
-        check(
-          Number.isFinite(c.lat) &&
-            Math.abs(c.lat) <= 90 &&
-            Number.isFinite(c.lon) &&
-            Math.abs(c.lon) <= 180,
-        )
-        for (const field of ['lat', 'lon'])
-          check(c[field] === Number(c[field].toFixed(2)), 'Avrunda till två decimaler.')
-      } else {
-        fields(c, [
-          'enabled',
-          'tv',
-          'site',
-          'label',
-          'line',
-          'direction',
-          'walk',
-          'buffer',
-          'start',
-          'end',
-          'days',
-        ])
-        check(Number.isSafeInteger(c.site) && c.site > 0)
-        string(c.label, 60)
-        string(c.line, 12)
-        string(c.direction, 60)
-        for (const v of [c.walk, c.buffer]) check(Number.isInteger(v) && v >= 0 && v <= 180)
-        for (const v of [c.start, c.end])
-          check(typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
-        check(
-          c.start !== c.end &&
-            Array.isArray(c.days) &&
-            c.days.length > 0 &&
-            c.days.length <= 7 &&
-            c.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
-        )
-      }
-    }
+  const normalized = { ...sources }
+  if ('commute' in sources) normalized.commute = validateRoutes(sources.commute)
+  if ('weather' in sources) {
+    const c = sources.weather
+    fields(c, ['enabled', 'tv', 'lat', 'lon'])
+    check(typeof c.enabled === 'boolean' && typeof c.tv === 'boolean')
+    check(
+      Number.isFinite(c.lat) &&
+        Math.abs(c.lat) <= 90 &&
+        Number.isFinite(c.lon) &&
+        Math.abs(c.lon) <= 180,
+    )
+    for (const field of ['lat', 'lon'])
+      check(c[field] === Number(c[field].toFixed(2)), 'Avrunda till två decimaler.')
+  }
   if ('dim' in sources) check(typeof sources.dim === 'boolean')
   for (const key of ['cash', 'gym'])
     if (key in sources) {
@@ -156,7 +180,7 @@ export function validateSettings(value) {
   return {
     name: string(name, 40, false),
     layouts,
-    sources,
+    sources: normalized,
     shortcuts: shortcuts.map((s) => {
       fields(s, ['id', 'name', 'url', 'icon'])
       check(templates.some(([icon]) => icon === s.icon))

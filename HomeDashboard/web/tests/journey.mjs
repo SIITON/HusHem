@@ -167,12 +167,13 @@ try {
     await p.getByRole('link', { name: 'Inställningar', exact: true }).click()
     await p.getByText('Ordna kort').waitFor()
     await audit(p)
-    await p.getByRole('button', { name: 'Hämta hållplatser' }).click()
+    await p.getByRole('button', { name: 'Redigera Solbacka 40' }).click()
+    await p.getByRole('button', { name: 'Byt hållplats' }).click()
     await p.getByLabel('Sök hållplats').fill('Solb')
-    await p.getByText('Solbacka · 1001').click()
+    await p.getByRole('button',{name:'Solbacka · 1001'}).click()
     await p.getByLabel('Linje', { exact: true }).fill('40')
-    await p.getByRole('button', { name: 'Aktivera resa' }).click()
-    await p.getByText('Sparat', { exact: true }).waitFor()
+    await p.getByRole('button', { name: 'Spara ändringar' }).click()
+    await p.locator('#resor').getByText('Sparat', { exact: true }).waitFor()
   }
   console.log(
     'Both sizes passed keyboard input, retry, reload, local stop search and automated WCAG checks.',
