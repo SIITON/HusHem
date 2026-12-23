@@ -104,6 +104,8 @@ pwsh -NoProfile -File ./scripts/docker-smoke.ps1 -Legacy
 
 The Compose test needs a clean local image/container name and port 18094. It uses a temporary mount and checks a write across down/up. The workflow at the repository root runs on main pushes, pull requests to main and manual dispatch. Successful non-PR runs publish latest and a short SHA tag to GHCR. Only trigger those when ready to publish. The raw artifact lasts 7 days for PRs and 30 otherwise.
 
+The CI smoke step polls public health after launch and restart for up to 30 attempts each. If the check fails, the workflow prints container state and the last 100 log lines before cleanup. Check these diagnostics for startup failures.
+
 ## Preview the built tar locally
 
 On a clean workstation with Docker Desktop running, these commands use a disposable anonymous volume. Check the image tag and local port are free first. The same tag replaces any local image reference of that name.

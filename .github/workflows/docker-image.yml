@@ -51,16 +51,38 @@ jobs:
         run: |
           set -euo pipefail
           docker load -i "$RUNNER_TEMP/$TAR_NAME"
-          dir=$(mktemp -d)
+          dir=$(mktemp -d "$RUNNER_TEMP/hemma.XXXXXXXX")
           docker run -d --name hemma-test -p 127.0.0.1:8080:8080 -v "$dir:/data" home-dashboard:latest
-          trap 'docker rm -f hemma-test' EXIT
+          cleanup() {
+            local status=$?
+            if (( status != 0 )); then
+              docker inspect --format '{{json .State}}' hemma-test || true
+              docker logs --tail 100 hemma-test || true
+            fi
+            docker rm -f hemma-test || true
+            exit "$status"
+          }
+          trap cleanup EXIT
           url=http://127.0.0.1:8080
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$url/api/health" | grep -F '{"ok":true}'
+          wait_for_health() {
+            # Docker can reset an accepted connection while Node is still starting.
+            for attempt in {1..30}; do
+              if curl -fs --max-time 2 "$url/api/health" | grep -Fx '{"ok":true}'; then
+                return 0
+              fi
+              [[ $(docker inspect --format '{{.State.Running}}' hemma-test) == true ]] || break
+              sleep 1
+            done
+            echo "::error::Hemma failed to become ready after $attempt health checks"
+            return 1
+          }
+          wait_for_health
           curl -fsS "$url/" | grep -F '<div id="app">'
           curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"revision":0,"name":"Fixture"}' "$url/api/list/check"
           test -s "$dir/home-dashboard.db"
           docker restart hemma-test
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$url/api/list" | grep -F Fixture
+          wait_for_health
+          curl -fsS "$url/api/list" | grep -F Fixture
       - uses: actions/upload-artifact@v7
         with:
           path: ${{ runner.temp }}/${{ env.TAR_NAME }}

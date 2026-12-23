@@ -42,6 +42,10 @@ Ten tests passed. Exact v1 fixture, invalid path/field/count/source/time, missin
 
 - [x] Removed the local test images, containers, networks, volumes, portable build tools and temporary databases. Returned Docker Desktop to its original stopped state after checking there were no running containers. The tested tar and local screenshots remain.
 
+## CI smoke test follow-up
+
+- [x] Executed the workflow's Bash smoke step against the local DSM tar in Docker Desktop. Both startup and restart passed, including root, write, SQLite file and persisted list checks. Repeated with a temporary curl wrapper returning exit 56 on the first health request after each start. Both retries succeeded. Actionlint passed. The hosted runner remains unverified.
+
 ## Local screenshots
 
 Synthetic PNGs are intentionally ignored by Git. Run the journey from the README to reproduce them.
