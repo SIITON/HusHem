@@ -7,7 +7,77 @@ import { serve, temp } from './support.js'
 import { bus, boat, other, harbor, park, commute, weather, now } from './fixtures.js'
 import { migrations } from '../src/db/store.js'
 import { fault } from '../src/adapters/http.js'
-import { compareTrips, normalizeDepartures, clock, windowOpen } from '../../shared/morning.js'
+import {
+  compareTrips,
+  normalizeDepartures,
+  clock,
+  windowOpen,
+  stationDepartures,
+  routeBoard,
+} from '../../shared/morning.js'
+
+test('active tram, boat and train journeys have distinct service and departure states', () => {
+  const service = (mode, state, prediction_state = 'NORMAL') => ({
+    ...harbor.departures[0],
+    line: { designation: '22', transport_mode: mode },
+    direction: 'Östra via Torget',
+    via: 'Torget',
+    journey: { state, prediction_state },
+  })
+  for (const [mode, state] of [
+    ['TRAM', 'NORMALPROGRESS'],
+    ['FERRY', 'SIGNEDON'],
+    ['SHIP', 'ATORIGIN'],
+    ['TRAIN', 'ASSIGNED'],
+    ['METRO', 'SLOWPROGRESS'],
+    ['BUS', 'FASTPROGRESS'],
+  ]) {
+    const [row] = stationDepartures({ departures: [service(mode, state)] })
+    assert.equal(row.mode, mode === 'FERRY' ? 'SHIP' : mode)
+  }
+  const stopped = [
+    'NOTEXPECTED',
+    'NOTRUN',
+    'CANCELLED',
+    'ABORTED',
+    'COMPLETED',
+    'ASSUMEDCOMPLETED',
+    'OFFROUTE',
+    'NOPROGRESS',
+  ].map((state) => service('TRAM', state))
+  const closed = ['INHIBITED', 'BOARDINGCLOSED', 'DEPARTED', 'PASSED', 'NOTCALLED'].map((state) => ({
+    ...service('TRAM', 'NORMALPROGRESS'),
+    state,
+  }))
+  assert.deepEqual(stationDepartures({ departures: [...stopped, ...closed] }), [])
+  const unreliable = service('FERRY', 'NORMALPROGRESS', 'LOSTCONTACT')
+  const [fallback] = stationDepartures({
+    departures: [{ ...unreliable, expected: '2026-09-16T08:15:00' }],
+  })
+  assert.equal(fallback.timetable, true)
+  assert.equal(clock(fallback.at), '07:42')
+  const station = stationDepartures({ departures: [service('TRAM', 'NORMALPROGRESS')] })
+  const route = { ...bus, mode: 'TRAM', line: '', direction: 'Torget' }
+  assert.equal(routeBoard(station, route, now).data.length, 1)
+  assert.equal(routeBoard(station, { ...route, direction: 'Östra' }, now).data.length, 1)
+  assert.deepEqual(routeBoard(station, { ...route, direction: 'Torg' }, now).hint, {
+    reason: 'direction',
+    choices: ['Östra via Torget'],
+  })
+  assert.deepEqual(routeBoard(station, { ...route, line: '99' }, now).hint, {
+    reason: 'line',
+    choices: ['22'],
+  })
+  assert.equal(routeBoard(station, { ...route, walk: 14 }, now).hint.reason, 'walk')
+  assert.equal(routeBoard(station, boat, now).hint.reason, 'none')
+  const laterBoat = service('SHIP', 'ATORIGIN')
+  laterBoat.expected = '2026-09-16T09:10:00'
+  const [later] = normalizeDepartures(
+    { departures: [laterBoat] },
+    { ...boat, line: '22', direction: '' },
+  )
+  assert.equal(clock(later.leave), '09:04')
+})
 
 test('mode isolates overlapping designations, boat includes SHIP and FERRY, all-day uses local date', () => {
   const raw = {
@@ -51,7 +121,9 @@ test('shared station requests, independent windows, TV consent, expiry and retry
   await read('tv')
   const tv = await read('tv')
   assert.equal(hits.length, 1)
+  assert.equal(new URL(hits[0]).searchParams.get('forecast'), '180')
   assert.equal(tv.length, 1)
+  assert.equal('hint' in tv[0] || 'site' in tv[0], false)
   assert.equal(tv[0].data[0].line, '53')
   assert.doesNotMatch(JSON.stringify(tv), /Slussen|Parkvägen|Hamntorget|1001|"walk"|"platform"/)
   await Promise.all([read(), read(), read('tv')])

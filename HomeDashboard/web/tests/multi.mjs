@@ -11,10 +11,20 @@ const browser = await chromium.launch({
   headless: true,
 })
 const calls = []
+const tram = { ...other, mode: 'TRAM', line: '22', walk: 14 }
+const tramBoard = {
+  departures: park.departures.map((d, i) => ({
+    ...d,
+    journey: { state: 'NORMALPROGRESS', prediction_state: 'NORMAL' },
+    line: { designation: tram.line, transport_mode: tram.mode },
+    expected: i ? d.expected : '2026-09-16T07:52:00',
+    scheduled: i ? d.scheduled : '2026-09-16T07:52:00',
+  })),
+}
 const get = async (url) => {
   if (url.includes('departures')) {
     calls.push(url)
-    return url.includes('/1002/') ? park : harbor
+    return url.includes('/1002/') ? tramBoard : harbor
   }
   return fixture(url)
 }
@@ -64,9 +74,12 @@ try {
     name: 'Björkbacken',
     revision: 1,
     sources: { weather, commute: [bus] },
-    shortcuts: templates
-      .slice(0, 4)
-      .map(([icon, name, port]) => ({ id: icon, name, url: 'http://127.0.0.1:' + port, icon })),
+    shortcuts: templates.slice(0, 5).map(([icon, name, port]) => ({
+      id: icon,
+      name,
+      url: port ? 'http://127.0.0.1:' + port : 'http://example.invalid/',
+      icon,
+    })),
   })
   const phone = await open(390, 844, 'installningar')
   await button(phone, 'Samma hållplats').click()
@@ -76,7 +89,18 @@ try {
   await button(phone, 'Hämta hållplatser').click()
   await phone.getByLabel('Sök hållplats').fill('park')
   await button(phone, 'Parkvägen · 1002').click()
-  await fill(phone, other, 'BUS')
+  await fill(phone, { ...tram, line: '', direction: 'Mellanby' }, 'TRAM')
+  await s.send('overview?visible=commute,weather')
+  await phone.getByRole('link', { name: 'Idag', exact: true }).click()
+  await phone.getByText('Kontrollera riktning').waitFor()
+  await shot(phone, 'sl-no-match')
+  await phone.getByText('Kontrollera riktning').click()
+  await button(phone, 'Östra').waitFor()
+  await phone.locator('.help').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await shot(phone, 'sl-directions')
+  await button(phone, 'Östra').click()
+  await patch(phone, 'Spara ändringar')
+  assert.equal(s.store.settings().sources.commute[2].direction, 'Östra')
   await phone.reload()
   await phone.locator('.saved-route').nth(2).waitFor()
   await phone.locator('#resor').evaluate((el) => el.scrollIntoView())
@@ -89,7 +113,26 @@ try {
     await p.getByText('Gå om 3 min', { exact: true }).waitFor()
     await p.locator('.option').nth(1).waitFor()
     assert.match(await p.locator('.option').first().innerText(), /07:36/)
+    assert.equal(await p.locator('.option .to strong').first().innerText(), 'Parkvägen')
+    assert.equal(await p.locator('.train a[href*="trafiklab"]').count(), 0)
+    assert.doesNotMatch(await p.locator('#appar').innerText(), /Genväg/)
+    const links = p.locator('#appar .links')
+    assert.equal(await links.evaluate((el) => el.scrollWidth > el.clientWidth), false)
+    assert.equal(
+      await links
+        .locator('a > span:nth-child(2)')
+        .evaluateAll((labels) =>
+          labels.every(
+            (label) => label.clientHeight <= parseFloat(getComputedStyle(label).lineHeight) + 1,
+          ),
+        ),
+      true,
+    )
     await shot(p, p === phone ? 'sl-phone' : 'sl-desktop')
+    await p.locator('.option').filter({ hasText: 'Parkvägen' }).click()
+    await p.getByText('Gå om 5 min', { exact: true }).waitFor()
+    assert.match(await p.locator('.journey').innerText(), /14 min gång/)
+    await button(p, 'Visa nästa').click()
     await p.locator('.option').filter({ hasText: 'Slussen' }).click()
     await p.getByText('Gå om 7 min', { exact: true }).waitFor()
     assert.match(await p.locator('.journey').innerText(), /Läge 3/)
@@ -117,17 +160,19 @@ try {
   assert.equal(s.store.settings().sources.commute[1].enabled, false)
   await patch(phone, 'Aktivera Hamntorget 82')
   phone.once('dialog', (d) => d.accept())
-  await patch(phone, 'Ta bort Parkvägen 76')
+  await patch(phone, 'Ta bort Parkvägen')
   assert.equal(s.store.settings().sources.commute.length, 2)
-  assert.equal(s.store.settings().shortcuts.length, 4)
+  assert.equal(s.store.settings().shortcuts.length, 5)
   const current = s.store.settings()
   const extra = Array.from({ length: 10 }, (_, i) => ({
-    ...other,
+    ...tram,
     tv: true,
     id: 'walk' + i,
     label: 'Promenad ' + i,
     walk: i,
   }))
+  // Two earlier alternatives share the featured stop. Keep the second stop visible.
+  extra[0] = { ...bus, id: 'walk0', walk: 5 }
   s.store.patch({
     revision: current.revision,
     sources: { weather, commute: [...current.sources.commute, ...extra] },
@@ -137,6 +182,7 @@ try {
   assert.equal(await desktop.locator('.option').count(), 11)
   await button(desktop, 'Visa färre').click()
   assert.equal(await desktop.locator('.option').count(), 2)
+  assert.equal(await desktop.locator('.option .TRAM').count(), 1)
   await tv.reload()
   await tv.locator('.option').nth(1).waitFor()
   await tv.evaluate(() => document.fonts.ready)

@@ -57,11 +57,18 @@ Ten tests passed. Exact v1 fixture, invalid path/field/count/source/time, missin
 - [x] Compose built the final revision and retained a write across down/up. The local `home-dashboard-image.tar` is 63,167,488 bytes, SHA256 `C9AB5BFD3D893F107E48FBF528903C4413F1817BA33A3D04B23A621D8307CF8B`. Loaded this file into an isolated Docker 20.10.3 daemon. Verified health, root, database presence, write and restart.
 - [x] Ran the GitHub workflow’s smoke block in Git Bash against the same tar on Docker Desktop. A local curl wrapper returned exit 56 on the first health request after both startup and restart. Both retries, the write and the persistence check passed. The hosted runner was not triggered.
 
+## 1.3.0 – SL filtering and station comparison
+
+- [x] Checked the [SL Transport schema](https://www.trafiklab.se/openapi/sl-transport.json). Synthetic tests reproduce the old rejection of an EXPECTED departure on a NORMALPROGRESS tram journey. Verified active journey states for trams, boats, trains, metro and bus, cancellation and closed boarding, scheduled fallback, via matching, missing lines, wrong directions, walking time and the 180-minute request.
+- [x] Chrome with synthetic responses corrected an unmatched intermediate stop using a reported tram destination. The same fixture compared a bus and ferry from one station with a tram at another, then opened each. The compact view kept the second station visible even with two earlier alternatives at the first one. Verified per-trip TV exclusions and the absence of the SL link and redundant app caption on the dashboard.
+- [x] All 18 Node tests passed on Windows and Linux. PowerShell API smoke checks, the production build, both headless Chrome journeys, automated accessibility checks, Compose persistence, Compose 1.28.5 configuration and actionlint passed. The five app names fit on one line per app at both 390 and 1440 px.
+- [x] Local amd64 `home-dashboard-image.tar` is 63,169,024 bytes with SHA256 `186C158D0BD8B976764011A6388B26CDE48E2DAF2A5142A1E6B2AFDA274C7393`. Docker 20.10.3 loaded this file and passed health, root, database, write and restart checks. Kept the previous 1.2.0 tar separately.
+
 ## Local screenshots
 
 Synthetic PNGs are intentionally ignored by Git. Run the journey from the README to reproduce them.
 
-[SL settings](evidence/sl-settings.png) · [Compare on desktop](evidence/sl-desktop.png) · [Phone](evidence/sl-phone.png) · [Boat detail](evidence/sl-boat.png) · [Approved TV trips](evidence/sl-tv.png) · [12 trips in dim mode](evidence/sl-tv-dim.png) · [Shopping mode](evidence/shopping-mode.png)
+[Direction mismatch](evidence/sl-no-match.png) · [Direction suggestions](evidence/sl-directions.png) · [SL settings](evidence/sl-settings.png) · [Compare on desktop](evidence/sl-desktop.png) · [Phone](evidence/sl-phone.png) · [Boat detail](evidence/sl-boat.png) · [Approved TV trips](evidence/sl-tv.png) · [12 trips in dim mode](evidence/sl-tv-dim.png) · [Shopping mode](evidence/shopping-mode.png)
 
 [First launch](evidence/welcome.png) · [Desktop 1440 × 1000](evidence/desktop.png) · [Phone 390 × 844](evidence/phone.png) · [TV 1920 × 1080](evidence/tv.png) · [History](evidence/history.png) · [Failed request](evidence/retry-390.png) · [Local-only phone](evidence/local-phone.png)
 
@@ -70,5 +77,5 @@ Synthetic PNGs are intentionally ignored by Git. Run the journey from the README
 - [ ] DS923+ port availability, DSM wizard import, bind permissions, auto-restart, DNS, clock, certificate and reverse proxy, real Hyper Backup recovery.
 - [ ] Actual iOS and Android keyboards, touch targets, safe areas, add-to-home-screen icons, app switching, scroll restoration and wake after sleep. Test a real screen reader. Check TV browser overscan, dim mode and remote control.
 - [ ] Verify reachable internal IPs and actual app deep links, including the Tärningskollen spectator route. Disconnect WAN while keeping Wi-Fi and LAN up. Validate SL site, direction, cancellations and timing and Open-Meteo data only after opting in. Verify a real read-only summary producer if installed.
-- [ ] Confirm real bus and boat site IDs, directions, platform labels and walking times against SL. Check active windows and TV choices after upgrade. Try the in-store checklist with two phones on the home network.
+- [ ] Confirm real bus, tram and boat site IDs, reported termini, platform labels and walking times against SL. Check active windows and TV choices after upgrade. Try the in-store checklist with two phones on the home network.
 - [ ] Future upgrade and rollback between two released versions and a hosted CI run by the owner.

@@ -43,7 +43,8 @@ export function instant(text) {
   }
   return null
 }
-const allowed = new Set([
+// SL reports boarding at this stop separately from the whole vehicle journey.
+const departureStates = new Set([
   'EXPECTED',
   'TIMETABLED',
   'SCHEDULED',
@@ -56,9 +57,26 @@ const allowed = new Set([
   'ARRIVED',
   'RUNNING',
 ])
+const journeyStates = new Set([
+  'EXPECTED',
+  'ASSIGNED',
+  'SIGNEDON',
+  'ATORIGIN',
+  'FASTPROGRESS',
+  'NORMALPROGRESS',
+  'SLOWPROGRESS',
+  'INPROGRESS',
+  'NORMAL',
+  'PLANNED',
+  'RUNNING',
+  'SCHEDULED',
+  'TIMETABLED',
+])
+export const slForecastMinutes = 180
 const lower = (s) =>
   String(s ?? '')
     .trim()
+    .replace(/\s+/g, ' ')
     .toLocaleLowerCase('sv-SE')
 const warnings = (items) => (Array.isArray(items) ? items : items ? [items] : [])
 function unusable(d) {
@@ -75,18 +93,21 @@ export function stationDepartures(raw) {
       .trim()
       .slice(0, 12)
     if (!line) continue
-    const transport = String(d.line.transport_mode ?? '').toUpperCase()
+    const transport = String(d.line.transport_mode ?? '')
+      .trim()
+      .toUpperCase()
     const mode = transport === 'FERRY' ? 'SHIP' : transport
     const deviations = [...warnings(raw.stop_deviations), ...warnings(d.deviations)]
     if (
-      !allowed.has(d.state) ||
-      (d.journey?.state && !allowed.has(d.journey.state)) ||
-      /CANCEL|LOST|STOPPED|DEPARTED/.test(d.journey?.prediction_state) ||
+      !departureStates.has(d.state) ||
+      (d.journey?.state && !journeyStates.has(d.journey.state)) ||
+      /CANCEL|STOPPED|DEPARTED/.test(d.journey?.prediction_state) ||
       deviations.some(unusable)
     )
       continue
+    const unreliable = ['LOSTCONTACT', 'UNRELIABLE'].includes(d.journey?.prediction_state)
     const scheduled = instant(d.scheduled),
-      expected = instant(d.expected),
+      expected = unreliable ? null : instant(d.expected),
       at = expected ?? scheduled
     if (at === null) continue
     const delay = scheduled ? Math.round((at - scheduled) / minute) : 0
@@ -102,6 +123,7 @@ export function stationDepartures(raw) {
         .slice(0, 16),
       code: String(d.direction_code ?? ''),
       destination: String(d.destination ?? '').slice(0, 100),
+      via: String(d.via ?? '').slice(0, 100),
       delay,
       timetable: expected === null,
       direction: String(d.direction || d.destination || '').slice(0, 100),
@@ -110,21 +132,44 @@ export function stationDepartures(raw) {
   }
   return results.sort((a, b) => a.at - b.at)
 }
-export function filterRoute(station, s) {
+// A direction can be a terminus, code or explicitly advertised via stop.
+// Never infer that a service calls at an arbitrary intermediate stop.
+function matchesDirection(d, direction) {
+  if (!direction || d.code === direction) return true
+  return [d.direction, d.destination, d.via].some((value) => {
+    const name = lower(value)
+    return name === direction || name.split(' via ').includes(direction)
+  })
+}
+const choices = (values) => [...new Set(values.filter(Boolean))].slice(0, 6)
+export function routeBoard(station, s, now) {
   const line = lower(s.line),
     direction = lower(s.direction)
   const offset = (s.walk + s.buffer) * minute
-  return station
-    .filter(
-      (d) =>
-        (!s.mode || s.mode === 'ANY' || s.mode === d.mode) &&
-        (!line || lower(d.line) === line) &&
-        (!direction || [d.direction, d.code, d.destination].some((v) => lower(v) === direction)),
-    )
-    .map(({ code, destination, ...d }) => ({ ...d, leave: d.at - offset }))
+  const services = station.filter(
+    (d) => d.at > now && (!s.mode || s.mode === 'ANY' || s.mode === d.mode),
+  )
+  const lines = services.filter((d) => !line || lower(d.line) === line)
+  const matches = lines.filter((d) => matchesDirection(d, direction))
+  const data = matches
+    .filter((d) => d.at - offset >= now)
+    .map(({ code, destination, via, ...d }) => ({ ...d, leave: d.at - offset }))
+  if (data.length) return { data }
+  if (matches.length) return { data, hint: { reason: 'walk', at: matches[0].at } }
+  if (lines.length)
+    return {
+      data,
+      hint: {
+        reason: 'direction',
+        choices: choices(lines.map((d) => d.direction).filter((v) => v.length <= 60)),
+      },
+    }
+  if (services.length)
+    return { data, hint: { reason: 'line', choices: choices(services.map((d) => d.line)) } }
+  return { data, hint: { reason: 'none' } }
 }
 export function normalizeDepartures(raw, s) {
-  return filterRoute(stationDepartures(raw), s)
+  return routeBoard(stationDepartures(raw), s, -Infinity).data
 }
 export function departure(feed, now) {
   if (!feed?.data || !Number.isFinite(feed.asOf) || now - feed.asOf >= 120000) return { expired: true }

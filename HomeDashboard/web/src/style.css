@@ -318,6 +318,22 @@ main {
   justify-content: start;
   font-size: 16px;
 }
+@media (min-width: 760px) {
+  .apps:not(.card) .app a {
+    padding: 14px;
+    gap: 10px;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .apps:not(.card) .app .glyph {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+  .apps:not(.card) .app a > .push {
+    width: 16px;
+  }
+}
 .app a:hover {
   text-decoration: none;
   box-shadow: 0 4px 16px #042c2410;
@@ -494,8 +510,8 @@ pre {
     margin: 0 -6px;
   }
   .apps:not(.card) .app {
-    min-width: 85px;
-    flex: 1;
+    min-width: 56px;
+    flex: 1 0 max-content;
     max-width: 100px;
     background: none;
     border: 0;

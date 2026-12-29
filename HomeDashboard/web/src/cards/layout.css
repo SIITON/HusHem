@@ -98,7 +98,6 @@
   float: right;
   margin-top: 12px;
 }
-.train a,
 .weather a {
   font-size: 12px;
   text-decoration: underline;
@@ -129,8 +128,7 @@
   background: var(--paper);
 }
 .tv .weather :is(a, small),
-.tv .kicker,
-.tv .train a {
+.tv .kicker {
   color: var(--teal);
 }
 .tv .train :is(h2, .line, .trip, .next) {
@@ -144,8 +142,7 @@
 .tv :is(.train, .weather) :is(.kicker, .trip, .line, .meta, .next, strong, small, b) {
   font-size: 1.55vw;
 }
-.tv .weather a,
-.tv .train a {
+.tv .weather a {
   font-size: 1.1vw;
   float: none;
 }
@@ -194,9 +191,6 @@
   }
   .train .next {
     font-size: 13px;
-  }
-  .train a {
-    min-height: 48px;
   }
   .wrap > label.inline {
     flex-basis: auto;
