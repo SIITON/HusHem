@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Footprints, Clock3, ChevronRight, Settings2, RotateCcw } from '@lucide/vue'
 import { overview } from '../store'
-import { compareTrips, clock } from '../../../shared/morning'
+import { compareTrips, clock, slForecastMinutes } from '../../../shared/morning'
 import { modes } from '../../../shared/schema'
 import TransportIcon from './TransportIcon.vue'
 const props = defineProps({ now: Number, tv: Boolean })
@@ -21,19 +21,44 @@ const showing = computed(() => {
     const start = (Math.floor(props.now / 12000) * 2) % rest.length
     return [rest[start], rest[(start + 1) % rest.length]]
   }
-  return expanded.value ? rest : rest.slice(0, 2)
+  if (expanded.value || rest.length <= 2) return rest
+  // Give other stations a place before showing more services at the same stop.
+  const seen = new Set([s.value.site])
+  const first = []
+  for (const option of rest) {
+    if (seen.has(option.route.site)) continue
+    seen.add(option.route.site)
+    first.push(option)
+    if (first.length === 2) break
+  }
+  for (const option of rest) {
+    if (first.length === 2) break
+    if (!first.includes(option)) first.push(option)
+  }
+  return rest.filter((option) => first.includes(option))
 })
 watch(options, (rows) => {
   if (selected.value && !rows.some((o) => o.route.id === selected.value && o.trip.action))
     selected.value = null
 })
 const destination = (d, route) => d.direction || route.direction || modes[d.mode || route.mode] || 'SL'
-const status = (trip, route) =>
-  trip.empty
-    ? 'Ingen nåbar avgång'
-    : route.status === 'loading' && !route.data
-      ? 'Hämtar avgångar…'
-      : 'Tidtabellen kunde inte uppdateras'
+function status(trip, route) {
+  if (!trip.empty)
+    return route.status === 'loading' && !route.data ? 'Hämtar avgångar…' : 'Ingen uppdatering'
+  switch (route.hint?.reason) {
+    case 'direction':
+      return 'Kontrollera riktning'
+    case 'line':
+      return 'Kontrollera linje'
+    case 'walk':
+      return 'Hinner inte fram'
+    case 'none':
+      return 'Inga avgångar inom ' + slForecastMinutes / 60 + ' h'
+    default:
+      return 'Ingen nåbar avgång'
+  }
+}
+const editUrl = (route) => '#/installningar/resor/' + route.id
 const mode = (d, route) => d.mode || route.mode
 function focusRoute(id) {
   selected.value = options.value[0].route.id === id ? null : id
@@ -43,12 +68,21 @@ function focusRoute(id) {
   <section class="card hero train" :class="{ multiple: options.length > 1 }">
     <div class="journey" :class="mode(train, s)">
       <div class="row kicker">
-        <TransportIcon :mode="mode(train, s)" />{{ tv ? 'Nästa avgång' : s.label }}
+        <TransportIcon :mode="mode(train, s)" /><span>{{ tv ? 'Nästa avgång' : s.label }}</span>
+        <a v-if="!tv" class="settings-link push" href="#/installningar/resor" aria-label="Resor med SL"
+          ><Settings2 />Resor</a
+        >
         <button v-if="!tv && selected" class="reset" @click="selected = null">
           <RotateCcw /> Visa nästa
         </button>
       </div>
-      <h2 v-if="!train.action" class="not-ready">{{ status(train, s) }}</h2>
+      <template v-if="!train.action">
+        <h2 class="not-ready">{{ status(train, s) }}</h2>
+        <a v-if="!tv" class="fix" :href="editUrl(s)">
+          {{ modes[s.mode] }} {{ s.line }}{{ s.direction ? ' mot ' + s.direction : '' }} · Ändra
+          <ChevronRight />
+        </a>
+      </template>
       <template v-else>
         <h2>{{ train.action }}</h2>
         <div class="line">
@@ -77,31 +111,31 @@ function focusRoute(id) {
           </b>
         </div>
       </template>
-      <div class="credit">
-        <a href="https://www.trafiklab.se/api/other-apis/sl/transport/" rel="noreferrer" target="_blank"
-          >SL via Trafiklab.se</a
-        >
-        <a v-if="!tv" class="settings-link" href="#/installningar/resor"><Settings2 />Resor</a>
-      </div>
     </div>
-    <div v-if="alternatives.length" class="choices">
+    <div v-if="alternatives.length" class="choices" :class="{ compare: !tv }">
       <component
-        :is="tv ? 'div' : 'button'"
+        :is="tv ? 'div' : trip.action ? 'button' : 'a'"
         class="option"
         v-for="({ route, trip }, i) in showing"
         :key="route.id ?? i"
-        :disabled="!tv && !trip.action ? true : undefined"
-        @click="!tv && focusRoute(route.id)"
+        :href="!tv && !trip.action ? editUrl(route) : undefined"
+        @click="!tv && trip.action && focusRoute(route.id)"
       >
         <span class="route-code" :class="mode(trip, route)"
-          ><TransportIcon :mode="mode(trip, route)" />{{ trip.line || route.line || 'SL' }}</span
+          ><TransportIcon :mode="mode(trip, route)" />{{
+            trip.line || route.line || (tv ? 'SL' : '')
+          }}</span
         >
-        <span class="to"
-          >{{ destination(trip, route)
-          }}<small v-if="!tv"
-            >{{ route.label }}{{ trip.platform ? ' · Läge ' + trip.platform : '' }}</small
-          ></span
-        >
+        <span v-if="tv" class="to">{{ destination(trip, route) }}</span>
+        <span v-else class="to">
+          <strong>{{ route.label }}</strong>
+          <small
+            ><template v-if="!trip.line && !route.line && route.direction"
+              >{{ modes[route.mode] }} · </template
+            >{{ trip.direction || route.direction || modes[mode(trip, route)]
+            }}{{ trip.platform ? ' · Läge ' + trip.platform : '' }}</small
+          >
+        </span>
         <span v-if="trip.action" class="option-time"
           >Gå {{ clock(trip.leave)
           }}<small
@@ -110,7 +144,7 @@ function focusRoute(id) {
           ></span
         >
         <small v-else class="option-time">{{ status(trip, route) }}</small>
-        <ChevronRight v-if="!tv && trip.action" />
+        <ChevronRight v-if="!tv" />
       </component>
       <button v-if="!tv && alternatives.length > 2" @click="expanded = !expanded">
         {{ expanded ? 'Visa färre' : 'Visa alla ' + options.length + ' resor' }}
@@ -137,13 +171,13 @@ function focusRoute(id) {
 }
 .journey {
   flex: 1;
-  padding: 25px 30px 6px;
+  padding: 20px 30px 26px;
   background:
     linear-gradient(90deg, #d9eee6 29%, transparent 77%),
     var(--scene, url(/lake.svg)) right bottom / auto 100% no-repeat;
 }
 .multiple .journey {
-  padding-top: 22px;
+  padding-top: 16px;
 }
 .multiple .journey h2 {
   margin: 8px 0;
@@ -172,10 +206,24 @@ function focusRoute(id) {
   border-left: 1px solid #95b9ac;
   padding-left: 9px;
 }
-.credit {
-  display: flex;
-  align-items: center;
-  gap: 18px;
+.journey .kicker {
+  max-width: 100%;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.journey .settings-link,
+.journey .fix {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #f7fcf9dc;
+  text-decoration: none;
+  gap: 5px;
+  font-size: 13px;
+}
+.journey .settings-link:hover,
+.journey .fix:hover {
+  background: white;
 }
 .settings-link svg,
 .reset svg {
@@ -184,11 +232,6 @@ function focusRoute(id) {
 }
 .reset {
   min-height: 36px;
-  font-size: 13px;
-}
-.credit .settings-link {
-  text-decoration: none;
-  gap: 5px;
   font-size: 13px;
 }
 .choices {
@@ -207,7 +250,51 @@ function focusRoute(id) {
   align-items: center;
   border-radius: 0;
 }
-.option + .option {
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  padding: 12px;
+  gap: 10px;
+  background: #edf6f1;
+}
+.compare .option {
+  padding: 14px;
+  border: 1px solid #d6e8df;
+  border-radius: 15px;
+  background: var(--paper);
+  gap: 12px;
+  text-decoration: none;
+}
+.compare .option:hover {
+  border-color: #81b9a7;
+  background: white;
+}
+.compare .to strong {
+  display: block;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.compare .option-time {
+  color: var(--teal);
+  font-weight: 800;
+}
+.compare small.option-time {
+  font-size: 13px;
+  font-weight: 650;
+}
+.compare button:not(.option) {
+  grid-column: 1/-1;
+}
+.compare .route-code {
+  min-width: 56px;
+  flex-shrink: 0;
+  max-width: 25%;
+  padding: 5px 7px;
+}
+.compare .option > svg {
+  width: 15px;
+}
+.choices:not(.compare) .option + .option {
   border-top: 1px solid #dfece6;
 }
 .option:focus-visible {
@@ -219,10 +306,6 @@ function focusRoute(id) {
 }
 .option:hover .to {
   text-decoration: underline;
-}
-.option:disabled {
-  opacity: 1;
-  cursor: default;
 }
 .option small {
   font-size: 13px;
@@ -261,8 +344,30 @@ function focusRoute(id) {
       auto 49%;
     background-image: linear-gradient(90deg, #d9eee6 16%, transparent 84%), var(--scene, url(/lake.svg));
   }
-  .choices {
-    padding: 0 14px;
+  .compare {
+    padding: 9px;
+    gap: 7px;
+    grid-template-columns: 1fr;
+  }
+  .compare .option {
+    padding: 10px;
+    gap: 8px;
+  }
+  .compare .to strong {
+    font-size: 15px;
+  }
+  .compare .route-code {
+    min-width: 50px;
+    padding: 5px;
+  }
+  .compare small.option-time {
+    font-size: 12px;
+  }
+  .journey .kicker:has(.reset) .settings-link {
+    display: none;
+  }
+  .reset {
+    margin-left: auto;
   }
   .option {
     gap: 9px;
@@ -288,7 +393,7 @@ function focusRoute(id) {
   }
   .multiple .journey {
     padding-top: 16px;
-    padding-bottom: 58px;
+    padding-bottom: 82px;
   }
   .multiple .journey h2 {
     font-size: 34px;
@@ -312,7 +417,7 @@ function focusRoute(id) {
 }
 .tv .choices {
   background: none;
-  padding: 0;
+  padding: 1.5vh 0 0;
 }
 .tv .option {
   color: var(--ink);
@@ -350,10 +455,6 @@ function focusRoute(id) {
 }
 .tv .multiple .journey .trip strong {
   font-size: inherit;
-}
-.tv .multiple .journey .credit a {
-  min-height: 3.4vh;
-  font-size: 1vw;
 }
 .tv .multiple .journey .not-ready {
   font-size: 2vw;

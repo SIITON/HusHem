@@ -1,5 +1,5 @@
 import { request } from './http.js'
-import { stationDepartures, normalizeWeather } from '../../../shared/morning.js'
+import { stationDepartures, normalizeWeather, slForecastMinutes } from '../../../shared/morning.js'
 const sl = 'https://transport.integration.sl.se/v1/sites'
 export function morning(get = request) {
   return {
@@ -12,7 +12,11 @@ export function morning(get = request) {
     },
     async commute(site, signal) {
       return stationDepartures(
-        await get(sl + '/' + site + '/departures', { signal, max: 1500000, timeout: 8000 }),
+        await get(sl + '/' + site + '/departures?forecast=' + slForecastMinutes, {
+          signal,
+          max: 1500000,
+          timeout: 8000,
+        }),
       )
     },
     async weather(s, signal) {

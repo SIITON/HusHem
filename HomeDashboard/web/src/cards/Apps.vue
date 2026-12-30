@@ -64,10 +64,11 @@ function save() {
           ><span class="glyph" :class="s.icon"><component :is="icons[s.icon]" /></span>
           <span
             >{{ s.name
-            }}<small :class="status(s)"
-              ><i v-if="status(s)" class="dot" />{{ labels[status(s)] || 'Genväg' }}</small
+            }}<small v-if="status(s)" :class="status(s)"
+              ><i class="dot" />{{ labels[status(s)] }}</small
             ></span
-          ><ArrowUpRight class="push"
+          >
+          <ArrowUpRight class="push"
         /></a>
         <template v-if="edit">
           <button class="icon" :aria-label="'Redigera ' + s.name" @click="link = { ...s }">

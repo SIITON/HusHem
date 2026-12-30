@@ -1,8 +1,9 @@
 <script setup>
-import { computed, nextTick, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { MapPin, Plus, Copy, Pencil, Trash2, TrainFront, Pause, Play, Tv } from '@lucide/vue'
 import { api, uid } from '../api'
-import { settings, change, saveState } from '../store'
+import { settings, change, saveState, overview } from '../store'
+import { clock, slForecastMinutes } from '../../../shared/morning'
 import { maxRoutes, modes, validateSettings } from '../../../shared/schema'
 import TransportIcon from './TransportIcon.vue'
 
@@ -24,6 +25,22 @@ const matches = computed(() =>
     .slice(0, 20),
 )
 const saved = computed(() => routes.value.find((s) => s.id === draft.value?.id))
+const hint = computed(() => {
+  const s = saved.value
+  if (!s || s.site !== draft.value.site || s.mode !== draft.value.mode) return
+  const feed = overview.value.commute?.routes.find((r) => r.id === s.id)
+  if (!feed?.hint || overview.value.now - feed.asOf >= 120000) return
+  if (feed.hint.reason !== 'line' && s.line !== draft.value.line) return
+  return feed.hint
+})
+onMounted(() => {
+  const id = location.hash.match(/^#\/installningar\/resor\/([a-z0-9_-]+)$/i)?.[1]
+  const route = routes.value.find((s) => s.id === id)
+  if (route) {
+    history.replaceState(history.state, '', '#/installningar/resor')
+    open(route)
+  }
+})
 const summary = (s) =>
   (s.days.length === 7 ? 'Alla dagar' : s.days.map((n) => days[(n + 6) % 7]).join(', ')) +
   ' · ' +
@@ -245,9 +262,44 @@ function remove(s) {
           /></label>
         </div>
         <p class="muted">
-          Lämna linje och riktning tomma för alla avgångar. Filtrera med exakt linjenamn, riktning, mål
-          eller riktningskod.
+          Lämna linje och riktning tomma för alla avgångar. Ange slutstation, riktningskod eller en plats
+          som SL anger som via.
         </p>
+        <div v-if="hint" class="help">
+          <template v-if="hint.reason === 'direction' || hint.reason === 'line'">
+            <strong>{{
+              hint.reason === 'direction'
+                ? 'Riktningen finns inte bland de närmaste avgångarna.'
+                : 'Linjen finns inte bland de närmaste avgångarna.'
+            }}</strong>
+            <p v-if="hint.reason === 'direction'">
+              SL visar oftast slutstationen. Om du ska gå av tidigare, välj rätt slutstation för resan.
+            </p>
+            <p v-if="hint.choices.length">Förslag från SL</p>
+            <div class="row wrap">
+              <button
+                type="button"
+                v-for="value in hint.choices"
+                :key="value"
+                :aria-pressed="draft[hint.reason] === value"
+                @click="draft[hint.reason] = value"
+              >
+                {{ value }}
+              </button>
+              <button type="button" :aria-pressed="!draft[hint.reason]" @click="draft[hint.reason] = ''">
+                {{ hint.reason === 'direction' ? 'Alla riktningar' : 'Alla linjer' }}
+              </button>
+            </div>
+          </template>
+          <template v-else-if="hint.reason === 'walk'"
+            >Avgången {{ clock(hint.at) }} är för nära i tid för din gångtid och marginal. SL visar inga
+            senare avgångar som du hinner med.</template
+          >
+          <template v-else
+            >SL visar inga avgångar för valt färdsätt inom {{ slForecastMinutes / 60 }} timmar.
+            Kontrollera hållplatsens ID, särskilt om bryggan har ett eget ID.</template
+          >
+        </div>
         <div class="numbers">
           <label
             >Gångtid (min)<input type="number" v-model="draft.walk" min="0" max="180" required
@@ -275,9 +327,36 @@ function remove(s) {
       </template>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
+    <small class="provider"
+      >Avgångarna bygger på information från
+      <a href="https://www.trafiklab.se/" target="_blank" rel="noreferrer">Trafiklab.se</a>.</small
+    >
   </section>
 </template>
 <style scoped>
+.help {
+  margin: 12px 0 18px;
+  padding: 14px;
+  border-radius: 14px;
+  background: white;
+  font-size: 14px;
+}
+.help button {
+  background: var(--mint);
+  min-height: 44px;
+  padding: 0 12px;
+}
+.help button[aria-pressed='true'] {
+  background: var(--teal);
+  color: white;
+}
+.provider {
+  margin-top: 14px;
+}
+.provider a {
+  min-height: 0;
+  text-decoration: underline;
+}
 .route-setup {
   scroll-margin: 20px;
 }

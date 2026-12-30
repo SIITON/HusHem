@@ -1,7 +1,7 @@
 import { chessAdapter } from '../adapters/chess.js'
 import { morning } from '../adapters/morning.js'
 import { minute } from '../../../shared/health.js'
-import { filterRoute, windowOpen } from '../../../shared/morning.js'
+import { routeBoard, windowOpen } from '../../../shared/morning.js'
 
 export function feeds(store, options, enqueue, now, env) {
   const providers = morning(options.get)
@@ -53,11 +53,8 @@ export function feeds(store, options, enqueue, now, env) {
       if (visible.includes('commute')) start('commute', s.site, key)
       const state = memory.get(key)
       // No raw station data leaves the server. Failure and expiry are independent per station.
-      const options =
-        state?.data &&
-        filterRoute(state.data, s)
-          .filter((d) => d.leave >= time && d.at > time)
-          .slice(0, 3)
+      const board = state?.data && routeBoard(state.data, s, time)
+      const options = board?.data.slice(0, 3)
       if (tv) {
         routes.push({
           asOf: state?.asOf,
@@ -76,12 +73,14 @@ export function feeds(store, options, enqueue, now, env) {
         const { id, label, line, direction, mode, walk, buffer } = s
         routes.push({
           id,
+          site: s.site,
           label,
           line,
           direction,
           mode,
           walk,
           buffer,
+          hint: board?.hint,
           data: options,
           asOf: state?.asOf,
           status: state?.status || 'loading',
